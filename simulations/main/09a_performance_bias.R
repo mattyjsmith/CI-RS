@@ -88,6 +88,21 @@ p <- ggplot(plot_df, aes(x = factor(SampleSize), y = 100 * est, colour = method,
   geom_hline(yintercept = 0, linetype = 2) +
   facet_wrap(~ estimand, scales = "free_y") +
   labs(x = "Sample size", y = "Relative bias (%)", colour = "Method") +
-  theme_bw() + theme(legend.position = "bottom")
-ggsave("plot_bias_main.pdf", p, width = 10, height = 7)
+  theme_bw() + theme(legend.position = "bottom") +
+  guides(colour = guide_legend(nrow = 2, byrow = TRUE))
+ggsave("plot_bias_main.pdf", p, width = 11, height = 7)
 print(p)
+
+
+# ---- Figure 3 of the paper: ABSOLUTE bias, shared y-range per column, numbered methods ----
+source(here::here("R", "plot_bias_helper.R"))
+fig3_df <- sumstats$summ %>% filter(stat == "bias") %>% mutate(SampleSize = factor(SampleSize))
+p_abs <- plot_bias_grid(fig3_df, xvar = "SampleSize", xlab = "Sample size",
+                        method_labels = c("1" = "1. Cause-specific",
+                                          "2" = "2. Weighted: correct EHM and LT",
+                                          "3" = "3. Weighted: no Dep in EHM",
+                                          "4" = "4. Weighted: no Dep in LT",
+                                          "5" = "5. Weighted: no Dep in EHM or LT"),
+                        dodge = 0.6)
+ggsave("plot_bias_main.pdf", p_abs, width = 11, height = 7)   # the file used for Figure 3
+print(p_abs)

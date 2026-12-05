@@ -1,6 +1,6 @@
 ################################################################################
 # Performance (bias, relative bias) of Methods 1 and 2 by cancer aggressiveness. n = 5000.
-# Aggressive: the older_HR1 results of the OtherCause folder (spline time model); medium and indolent: results/ here.
+# Aggressive: the older_HR1 results of simulations/other_cause (spline time model); medium and indolent: results/ here.
 ################################################################################
 
 if (!requireNamespace("here", quietly = TRUE)) install.packages("here")
@@ -66,3 +66,14 @@ mk_plot <- function(stat_name, ylab, scale) {
 p1 <- mk_plot("rbias", "Relative bias (%)", 100); p2 <- mk_plot("bias", "Bias (estimate minus truth)", 1)
 ggsave("plot_cancertype_relative.pdf", p1, width = 10, height = 7); ggsave("plot_cancertype_absolute.pdf", p2, width = 10, height = 7)
 print(p1); print(p2)
+
+
+# ---- Figure 5 of the paper: shared y-range per column, numbered methods ----
+source(here::here("R", "plot_bias_helper.R"))
+fig5_df <- ss %>% filter(stat == "bias") %>% mutate(Scenario = factor(Scenario, levels = lv))
+p_fig5 <- plot_bias_grid(fig5_df, xvar = "Scenario", xlab = "Cancer aggressiveness",
+                         method_labels = c("Cause-specific" = "1. Cause-specific",
+                                           "Relative survival" = "2. Weighted: correct EHM and LT"),
+                         dodge = 0.4)
+ggsave("plot_cancertype_absolute.pdf", p_fig5, width = 10, height = 7)   # the file used for Figure 5
+print(p_fig5)

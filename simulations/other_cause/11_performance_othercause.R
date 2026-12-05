@@ -91,6 +91,20 @@ p2 <- ggplot(plot_abs, aes(x = Scenario, y = est, colour = method, group = metho
   geom_hline(yintercept = 0, linetype = 2) +
   facet_wrap(~ estimand, scales = "free_y") +
   labs(x = NULL, y = "Bias (estimate minus truth)", colour = "Method") +
-  theme_bw() + theme(legend.position = "bottom", axis.text.x = element_text(angle = 30, hjust = 1))
-ggsave(sprintf("plot_othercause_absolute_%s.pdf", time_model), p2, width = 11, height = 7)
+  theme_bw() + theme(legend.position = "bottom",
+                     axis.text.x = element_text(angle = 30, hjust = 1),
+                     plot.margin = margin(5, 20, 5, 30))
+ggsave(sprintf("plot_othercause_absolute_%s.pdf", time_model), p2, width = 12, height = 7)
 print(p2)
+
+
+# ---- Figure 4 of the paper: shared y-range per column, numbered methods ----
+source(here::here("R", "plot_bias_helper.R"))
+fig4_df <- ss %>% filter(stat == "bias") %>%
+  mutate(Scenario = factor(Scenario, levels = scen_levels, labels = scen_labels))
+p_fig4 <- plot_bias_grid(fig4_df, xvar = "Scenario", xlab = NULL,
+                         method_labels = c("Cause-specific" = "1. Cause-specific",
+                                           "Relative survival" = "2. Weighted: correct EHM and LT"),
+                         dodge = 0.5, angle = 30)
+ggsave(sprintf("plot_othercause_absolute_%s.pdf", time_model), p_fig4, width = 12, height = 7)   # the file used for Figure 4
+print(p_fig4)

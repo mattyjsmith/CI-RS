@@ -1,12 +1,16 @@
 ## =========================================================
 ## Byar (1980) prostate data + HMD life tables (AGE-OF-EVENT & YEAR-OF-EVENT)
 ## - Truncate follow-up at 50 months; deaths >50m -> alive (censored) at 50m
+## - Expected mortality from the US MALE life table (all patients are men)
+## - Entry dates: the public Byar1980 file gives entry dates from April 1977, 10 years after the trial's accrual began
+##   (April 1967; Bailar and Byar, Cancer 1970). The dates are shifted back by YEAR_SHIFT years before the life tables are merged.
 ## =========================================================
+YEAR_SHIFT <- -10L
 
 ## --- Setup ---
 if (!requireNamespace("here", quietly = TRUE)) install.packages("here")
 setwd(here::here("empirical_example"))
-dir.create("data", showWarnings = FALSE)   # USHMD.txt (Human Mortality Database) must already be in empirical_example/data
+dir.create("data", showWarnings = FALSE)   # USHMD_male.txt (Human Mortality Database) must already be in empirical_example/data
 
 suppressPackageStartupMessages({
   library(readr)
@@ -37,7 +41,7 @@ status_levels <- c(
 ## --- 2) Prepare Byar data: dates, flags, ages ---
 byar <- byar_raw %>%
   mutate(
-    Date        = as.Date(Date),                 # start-of-follow-up (calendar)
+    Date        = as.Date(Date) %m+% years(YEAR_SHIFT),   # start of follow-up (calendar), shifted: see header
     Time_months = as.numeric(Time),
     
     # End-of-follow-up (event/censor) date (estimated)
@@ -65,8 +69,8 @@ byar <- byar_raw %>%
 
 ## --- 3) Import HMD life table (local file) ---
 hmd <- tryCatch(
-  readr::read_table("data/USHMD.txt", skip = 1, comment = "#", na = c(".", "NA"), show_col_types = FALSE),
-  error = function(e) readr::read_table("data/USHMD.txt", comment = "#", na = c(".", "NA"), show_col_types = FALSE)
+  readr::read_table("data/USHMD_male.txt", skip = 1, comment = "#", na = c(".", "NA"), show_col_types = FALSE),
+  error = function(e) readr::read_table("data/USHMD_male.txt", comment = "#", na = c(".", "NA"), show_col_types = FALSE)
 )
 
 ## Standardize HMD columns
