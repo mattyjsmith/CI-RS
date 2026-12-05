@@ -2,7 +2,7 @@
 # Byar (1980) prostate cancer trial: analysis data sets for the empirical example.
 # Each estrogen dose (0.2, 1.0 and 5.0 mg) is compared with the SAME placebo group (n = 127), administratively censored at
 # 50 months (deaths after 50 months are alive at 50). One file per comparison: analysis_data_0.2mg.csv, _1.0mg.csv, _5.0mg.csv.
-# Reads ../data_50months.csv (made by "Obtaining data.R": Byar data + US Human Mortality Database rates, mx).
+# Reads data/data_50months.csv (made by 00_obtain_data.R: Byar data + US male life-table rates from the HMD, mx).
 # NOTE: the old dataRed.csv holds placebo vs the 0.2 mg arm only.
 ################################################################################
 

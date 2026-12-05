@@ -5,6 +5,7 @@
 # up to the observed number of other-cause deaths (interpolated between the runs). This is an ILLUSTRATION: a factor chosen that way
 # uses the cause-of-death information the relative survival method is meant to do without. The excess hazard model cannot be fitted
 # when the inflated life-table rates approach the all-cause hazard, so large factors fail: failures are logged in sensitivity_errors.log.
+# Fits that do not fail but end on a boundary (degenerate weights) are flagged and left out of the plot and the calibration.
 # Run after 01_prepare_data.R (and 03_run_empirical.R, if you want the cause-specific results drawn on the plot).
 ################################################################################
 
@@ -18,7 +19,7 @@ source("02_functions.R")
 
 B_sens         <- 100                         # bootstrap resamples per dose and factor (use 20 for a quick test)
 ncpus          <- as.integer(Sys.getenv("N_CORES", "8"))
-mx_multipliers <- c(1, 1.5, 2, 2.5, 3, 3.5, 4)
+mx_multipliers <- c(1, 1.25, 1.5, 1.75, 2, 2.25, 2.5)   # male life table: observed/expected other-cause deaths is about 2 (04_diagnostics.R)
 doses  <- c("0.2 mg estrogen", "1.0 mg estrogen", "5.0 mg estrogen")
 tag_of <- function(dose) gsub(" ", "", sub(" estrogen$", "", dose))
 est_names <- c("RD", "logRR", "RD_comp", "logRR_comp")
@@ -32,7 +33,8 @@ one_run <- function(dose, mult, seed, r, r_total) {
   stat <- function(d) tryCatch(gformula_est(d, "rs", mx_mult = mult), error = function(e) { log_error("resample", e); rep(NA_real_, 4) })
   b <- boot(data = dat, statistic = function(data, indices) stat(data[indices, ]), R = B_sens, strata = dat$rx,
             parallel = if (ncpus > 1) "multicore" else "no", ncpus = ncpus)
-  w <- tryCatch(gformula_fit(dat, "rs", mx_mult = mult)$weights, error = function(e) { log_error("full data", e); NULL })
+  f <- tryCatch(gformula_fit(dat, "rs", mx_mult = mult), error = function(e) { log_error("full data", e); NULL })
+  w <- if (is.null(f)) NULL else f$weights
   list(
     est = data.frame(dose = dose, mx_multiplier = mult, estimand = est_names, estimate = b$t0,
                      lower = apply(b$t, 2, quantile, probs = 0.025, na.rm = TRUE),
@@ -40,9 +42,15 @@ one_run <- function(dose, mult, seed, r, r_total) {
                      failed_resamples = colSums(!is.finite(b$t)), row.names = NULL),
     wts = if (is.null(w)) NULL else {
       d <- w[w$died == 1, ]
+      early <- sum(d$Timey <= 1 / 12 + 1e-9)          # deaths in the first month
+      # Degenerate fit: the fit ended on a boundary (variance matrix not positive definite, or a non-convergence code), or, as a
+      # backstop, the cancer weights collapse to the earliest deaths (in the first run with the male life table the collapsed fits
+      # gave about 20 cancer weights, 12-13% of the deaths; the valid fits gave 30% or more)
+      degenerate <- isFALSE(f$ehm_vcov_ok) || isFALSE(f$ehm_code_ok) || sum(d$wE) < 0.2 * nrow(d)
       data.frame(dose = dose, mx_multiplier = mult, deaths = nrow(d),
                  observed_prostate = sum(d$eventType_int == 1), sum_wE = sum(d$wE),
-                 observed_other = sum(d$eventType_int == 2),    sum_wP = sum(d$wP))
+                 observed_other = sum(d$eventType_int == 2),    sum_wP = sum(d$wP),
+                 deaths_first_month = early, ehm_vcov_ok = f$ehm_vcov_ok, ehm_code_ok = f$ehm_code_ok, degenerate = degenerate)
     })
 }
 
@@ -57,6 +65,7 @@ if (file.exists(est_file) && file.exists(wts_file)) {
   old_est <- read_csv(est_file, show_col_types = FALSE) %>% dplyr::filter(mx_multiplier %in% mx_multipliers)
   old_wts <- read_csv(wts_file, show_col_types = FALSE) %>% dplyr::filter(mx_multiplier %in% mx_multipliers)
   old_est$calibrated <- NULL
+  if (!"degenerate" %in% names(old_wts)) { old_est <- old_est[0, ]; old_wts <- old_wts[0, ] }   # saved by an earlier version of this script: rerun
   ok_key  <- old_est %>% dplyr::filter(estimand == "RD", !is.na(estimate)) %>%
     dplyr::transmute(key = paste(dose, mx_multiplier)) %>% dplyr::pull(key)
   old_est <- old_est %>% dplyr::filter(paste(dose, mx_multiplier) %in% ok_key)
@@ -71,7 +80,8 @@ est  <- bind_rows(old_est, bind_rows(lapply(out, `[[`, "est")))
 wts  <- bind_rows(old_wts, bind_rows(lapply(out, `[[`, "wts")))
 
 # ---- Calibrated factor: where the other-cause weights add up to the observed number of other-cause deaths ----
-cal <- wts %>% dplyr::group_by(dose) %>% dplyr::arrange(mx_multiplier, .by_group = TRUE) %>%
+# Only fits that are not degenerate are used
+cal <- wts %>% dplyr::filter(!degenerate) %>% dplyr::group_by(dose) %>% dplyr::arrange(mx_multiplier, .by_group = TRUE) %>%
   dplyr::summarise(observed_other = dplyr::first(observed_other),
                    theta_cal = if (sum(!is.na(sum_wP)) >= 2) suppressWarnings(approx(sum_wP, mx_multiplier, xout = dplyr::first(observed_other))$y) else NA_real_,
                    .groups = "drop")
@@ -93,10 +103,15 @@ print(as.data.frame(est %>% dplyr::filter(estimand %in% c("RD", "RD_comp")) %>%
                       dplyr::mutate(across(c(estimate, lower, upper), ~ round(.x, 3)))), row.names = FALSE)
 cat("\nWeights (sum over deaths) against the observed causes of death:\n")
 print(as.data.frame(wts %>% dplyr::mutate(across(where(is.numeric), ~ round(.x, 1)))), row.names = FALSE)
+est <- est %>% dplyr::left_join(wts %>% dplyr::select(dose, mx_multiplier, degenerate), by = c("dose", "mx_multiplier"))
+if (any(est$degenerate %in% TRUE)) {
+  cat("\nDegenerate excess hazard fits (left out of the plot and the calibration):\n")
+  print(as.data.frame(wts %>% dplyr::filter(degenerate) %>% dplyr::select(dose, mx_multiplier, sum_wE, deaths_first_month, ehm_vcov_ok, ehm_code_ok)), row.names = FALSE)
+}
 
 # ---- Plot: relative survival risk differences against the factor, with the cause-specific results for reference ----
 lab <- c(RD = "Prostate cancer death: risk difference", RD_comp = "Other-cause death: risk difference")
-res_plot <- est %>% dplyr::filter(estimand %in% names(lab)) %>%
+res_plot <- est %>% dplyr::filter(estimand %in% names(lab), !(degenerate %in% TRUE)) %>%
   dplyr::mutate(estimand = unname(lab[estimand]), dose = factor(dose, levels = doses))
 p <- ggplot(res_plot, aes(mx_multiplier, estimate)) +
   geom_ribbon(aes(ymin = lower, ymax = upper), alpha = 0.2) + geom_line() + geom_point()
@@ -106,13 +121,15 @@ if (file.exists("results_empirical.csv")) {
     dplyr::mutate(dose = factor(dose, levels = doses))
   p <- p + geom_hline(data = ref, aes(yintercept = estimate, colour = method), linetype = 2, inherit.aes = FALSE)
 }
-p <- p + facet_grid(estimand ~ dose, scales = "free_y") +
+p <- p + facet_grid(estimand ~ dose, scales = "free_y",
+                    labeller = labeller(estimand = label_wrap_gen(22))) +
   labs(x = "Factor applied to the life-table rates", y = "Risk difference at 50 months", colour = "Reference (dashed)",
        title = "Relative survival g-formula against the assumed level of expected mortality") +
-  theme_minimal(base_size = 12) + theme(legend.position = "bottom")
+  theme_minimal(base_size = 12) + theme(legend.position = "bottom",
+                                        strip.text.y = element_text(size = 10))
 print(p)
 
-write_csv(est, "sensitivity_lifetable_estimates.csv")
-write_csv(wts, "sensitivity_lifetable_weights.csv")
-ggsave("sensitivity_lifetable.pdf", p, width = 12, height = 6)
+write_csv(est, est_file)
+write_csv(wts, wts_file)
+ggsave("sensitivity_lifetable.pdf", p, width = 13, height = 6)
 message("Saved sensitivity_lifetable_estimates.csv, sensitivity_lifetable_weights.csv, sensitivity_lifetable.pdf")

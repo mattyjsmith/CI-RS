@@ -1,7 +1,7 @@
 # Code for "A Weighted Estimator for Causal Inference in the Relative Survival Setting"
 
-Simulation study (Sections 3-4 and appendices) and empirical example (Section 5) of the paper by Smith, Kostouraki, Belot, Leyrat,
-Maringe, Luque-Fernandez and Rachet. The method weights each observed death by the probability that it was due to the disease
+Simulation study (Sections 3-4 and appendices) and empirical example (Section 5) of the paper by Smith, Maringe, Luque-Fernandez,
+Kostouraki, Rachet, Belot and Leyrat. The method weights each observed death by the probability that it was due to the disease
 (from an excess hazard model and a population life table) and uses the weights in a g-formula for the total causal effect when the
 cause of death is not recorded.
 
@@ -9,14 +9,14 @@ cause of death is not recorded.
 
 | Folder | Contents |
 |---|---|
-| `R/` | Code shared by all simulations: life table, data generation, helper functions, the five analysis methods (bootstrap functions), the parallel runner. |
+| `R/` | Code shared by all simulations: life table, data generation, helper functions, the five analysis methods (bootstrap functions), the parallel runner, and `plot_bias_helper.R` (the bias figures). |
 | `data/` | `LT.xlsx`, the population life table used to generate and analyse the simulated data. |
 | `simulations/main/` | Main simulation: truth, bias run, coverage run, performance measures (paper Section 4, main results). |
 | `simulations/other_cause/` | Further simulation: treatment effect on other-cause death, younger and older populations. |
-| `simulations/cancer_type/` | Further simulation: share of deaths due to the disease (aggressive, medium, indolent). |
+| `simulations/cancer_type/` | Further simulation: share of deaths due to the disease (aggressive, medium, indolent; Appendix A). |
 | `simulations/time_model/` | Further simulation: linear, interval-specific and spline time in the pooled logistic regressions. |
 | `empirical_example/` | Randomised trial of estrogen therapy for prostate cancer (Byar 1980; Section 5). |
-| `tables/` | Python script that turns the performance CSVs into the LaTeX table bodies of Section 4. |
+| `tables/` | Python script that turns the performance CSVs into the LaTeX table bodies of the simulation results (Appendix A). |
 
 Each analysis folder also keeps the small summary files behind the paper's tables (true values, performance CSVs). The large
 per-replicate results (`results/`, `merged_sim_results_*.rds`) are not stored here; the run scripts regenerate them.
@@ -53,14 +53,14 @@ paths need editing. Restart R before running each script. Scripts are restartabl
 See `empirical_example/README.md`.
 
 ### Tables
-`python3 tables/make_section4_tables.py` rebuilds the LaTeX table bodies of Section 4 from the performance CSVs.
+`python3 tables/make_section4_tables.py` rebuilds the LaTeX table bodies of the simulation results (Appendix A) from the performance CSVs.
 
 ## Data
 
 - **Life table.** `data/LT.xlsx` holds population mortality rates (`exprate`) by age (`AGERT`), calendar year (`YEARRT`), sex (`SEXRT`) and
   deprivation group (`DEPRT`). It generates the other-cause deaths and provides the expected hazard in the analyses. Source: derived from the Office for National Statistics (ONS) national life tables for the United Kingdom (https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/lifeexpectancies/datasets/nationallifetablesunitedkingdomreferencetables), stratified by deprivation group.
-- **Empirical example.** The Byar trial data are public and downloaded by `00_obtain_data.R`. The US Human Mortality Database rates
-  need a free registration and must be downloaded by the user (see `empirical_example/README.md`).
+- **Empirical example.** The Byar trial data are public and downloaded by `00_obtain_data.R`. The US male life table from the Human Mortality Database
+  needs a free registration and must be downloaded by the user (see `empirical_example/README.md`).
 
 ## Reproducibility notes
 
@@ -76,7 +76,7 @@ See `empirical_example/README.md`.
 
 If you use this code, please cite:
 
-Smith MJ, Kostouraki A, Belot A, Leyrat C, Maringe C, Luque-Fernandez MA, Rachet B. A Weighted Estimator for Causal Inference in the
+Smith MJ, Maringe C, Luque-Fernandez MA, Kostouraki A, Rachet B, Belot A, Leyrat C. A Weighted Estimator for Causal Inference in the
 Relative Survival Setting. Manuscript in preparation.
 
 ## Licence and acknowledgements

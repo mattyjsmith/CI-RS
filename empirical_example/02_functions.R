@@ -55,7 +55,16 @@ excess_hazard_weights <- function(dt, mx_mult = 1) {
     predict(fit, time.pts = dt$Timey[k], data.val = dt[k, , drop = FALSE])$results$hazard
   }, numeric(1))
   den <- eh + dt$mx
-  data.frame(excess = eh, wE = eh / den, wP = dt$mx / den)
+  out <- data.frame(excess = eh, wE = eh / den, wP = dt$mx / den)
+  # Fit check: a fit that ends on a boundary has a variance matrix that is not positive definite (predict()
+  # then warns "NaNs produced" in sqrt(Var.Log.Haz)) or a non-convergence code. Such fits give degenerate weights.
+  vc_ok <- tryCatch(if (is.null(fit$vcov)) NA else {
+    v <- as.matrix(fit$vcov); all(is.finite(v)) && all(eigen(v, symmetric = TRUE, only.values = TRUE)$values > 0)
+  }, error = function(e) NA)
+  code_ok <- tryCatch(if (is.null(fit$code)) NA else as.numeric(fit$code) %in% c(1, 2), error = function(e) NA)
+  attr(out, "ehm_vcov_ok") <- vc_ok
+  attr(out, "ehm_code_ok") <- code_ok
+  out
 }
 
 # Parametric g-formula. method:
@@ -68,9 +77,11 @@ gformula_fit <- function(dt, method = c("young", "rs", "rs_true"), mx_mult = 1) 
   dt$patno <- seq_len(nrow(dt))
   n.obs <- nrow(dt)
 
+  ehm_vcov_ok <- NA; ehm_code_ok <- NA
   if (method == "rs") {
     w <- excess_hazard_weights(dt, mx_mult)
     dt$wE <- w$wE; dt$wP <- w$wP
+    ehm_vcov_ok <- attr(w, "ehm_vcov_ok"); ehm_code_ok <- attr(w, "ehm_code_ok")
   } else {
     dt$wE <- as.numeric(dt$eventType_int == 1)
     dt$wP <- as.numeric(dt$eventType_int == 2)
@@ -115,7 +126,8 @@ gformula_fit <- function(dt, method = c("young", "rs", "rs_true"), mx_mult = 1) 
     cifP_treated = calculateCumInc(treated),                    cifP_placebo = calculateCumInc(placebo),
     cifO_treated = calculateCumInc(treated, competing = TRUE),  cifO_placebo = calculateCumInc(placebo, competing = TRUE),
     weights = data.frame(patno = dt$patno, rx = dt$rx, eventType_int = dt$eventType_int, died = dt$allCause,
-                         wE = dt$wE, wP = dt$wP, mx = dt$mx, Timey = dt$Timey)
+                         wE = dt$wE, wP = dt$wP, mx = dt$mx, Timey = dt$Timey),
+    ehm_vcov_ok = ehm_vcov_ok, ehm_code_ok = ehm_code_ok
   )
 }
 

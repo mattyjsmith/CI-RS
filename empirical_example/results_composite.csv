@@ -1,0 +1,25 @@
+dose,method,estimand,estimate,lower,upper,failed_resamples
+0.2 mg estrogen,"Aalen-Johansen, composite",Composite death: risk difference,-0.04387858775717546,-0.1408528067056134,0.08325819151638311,0
+0.2 mg estrogen,"Cause-specific g-formula, composite",Composite death: risk difference,-0.05731336421035116,-0.17876554635760236,0.06256018686694102,0
+0.2 mg estrogen,"Aalen-Johansen, composite",Composite death: risk ratio,0.9155669599217987,0.737451064458764,1.1804937295192297,0
+0.2 mg estrogen,"Cause-specific g-formula, composite",Composite death: risk ratio,0.8909231122614246,0.6986161208375488,1.1482243909651428,0
+0.2 mg estrogen,"Aalen-Johansen, composite",Other death: risk difference,0.04375158750317493,-0.051150939801879694,0.14089090678181376,0
+0.2 mg estrogen,"Cause-specific g-formula, composite",Other death: risk difference,0.05278601677832026,-0.03267686158824991,0.15207519813437734,0
+0.2 mg estrogen,"Aalen-Johansen, composite",Other death: risk ratio,1.308691756272401,0.7382166400373995,2.4619267639166105,0
+0.2 mg estrogen,"Cause-specific g-formula, composite",Other death: risk ratio,1.3804788786224529,0.8124186626358907,2.702148821102496,0
+1.0 mg estrogen,"Aalen-Johansen, composite",Composite death: risk difference,-0.12285964254468129,-0.24140888638920152,-0.003877640294962833,0
+1.0 mg estrogen,"Cause-specific g-formula, composite",Composite death: risk difference,-0.08071146780143196,-0.20295898586638797,0.033501669174910584,0
+1.0 mg estrogen,"Aalen-Johansen, composite",Composite death: risk ratio,0.7635882635882646,0.5780281998907494,0.9920826800529259,0
+1.0 mg estrogen,"Cause-specific g-formula, composite",Composite death: risk ratio,0.8383338223923731,0.6302841079499536,1.0785030788940546,0
+1.0 mg estrogen,"Aalen-Johansen, composite",Other death: risk difference,0.0011248593925759498,-0.07836364204474443,0.07999468816397949,0
+1.0 mg estrogen,"Cause-specific g-formula, composite",Other death: risk difference,0.004076681971678375,-0.07657013264575217,0.09781969514883644,0
+1.0 mg estrogen,"Aalen-Johansen, composite",Other death: risk ratio,1.0079365079365081,0.526640742290096,1.785435560094627,0
+1.0 mg estrogen,"Cause-specific g-formula, composite",Other death: risk ratio,1.028912695616374,0.49821391151956285,1.903088240038401,0
+5.0 mg estrogen,"Aalen-Johansen, composite",Composite death: risk difference,0.024314960629921778,-0.07855118110236171,0.15069291338582702,0
+5.0 mg estrogen,"Cause-specific g-formula, composite",Composite death: risk difference,0.04607400870532263,-0.07343767757582634,0.16270757759512386,0
+5.0 mg estrogen,"Aalen-Johansen, composite",Composite death: risk ratio,1.0467878787878797,0.8669866666666675,1.3313103448275871,0
+5.0 mg estrogen,"Cause-specific g-formula, composite",Composite death: risk ratio,1.090257236071422,0.860848251191574,1.3605559017609228,0
+5.0 mg estrogen,"Aalen-Johansen, composite",Other death: risk difference,-0.045732283464566925,-0.12497637795275587,0.03382834645669294,0
+5.0 mg estrogen,"Cause-specific g-formula, composite",Other death: risk difference,-0.031109707820158858,-0.1120865097813918,0.0469902276020025,0
+5.0 mg estrogen,"Aalen-Johansen, composite",Other death: risk ratio,0.6773333333333333,0.3173769593664727,1.3576166593406949,0
+5.0 mg estrogen,"Cause-specific g-formula, composite",Other death: risk ratio,0.7721645170988138,0.370452818664523,1.602232281778668,0
